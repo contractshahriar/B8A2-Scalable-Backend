@@ -1,0 +1,17 @@
+import path from "node:path";
+import dotenv from "dotenv";
+import { envSchema } from "@/config/schema";
+
+dotenv.config({
+   path: path.join(process.cwd(), ".env"),
+});
+
+const env = envSchema.parse(process.env);
+
+const config = {
+   port: env.PORT,
+   node_env: env.NODE_ENV,
+   allowed_origins: env.CLIENT_URL,
+};
+
+export default config;
