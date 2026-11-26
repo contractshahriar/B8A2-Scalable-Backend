@@ -1,0 +1,31 @@
+{
+   "name": "eventhive",
+   "version": "1.0.0",
+   "private": true,
+   "type": "module",
+   "license": "ISC",
+   "main": "dist/server.js",
+   "author": {
+      "name": "Shahriar Arefin",
+      "email": "arfin17310@gmail.com",
+      "url": "https://contractshahriar.vercel.app"
+   },
+   "scripts": {
+      "dev": "tsx watch src/server.ts",
+      "build": "tsup",
+      "start": "node dist/server.js",
+      "typecheck": "tsc --noEmit",
+      "check": "biome check .",
+      "check:fix": "biome check --write ."
+   },
+   "dependencies": {
+      "tsx": "^4.23.15",
+      "zod": "^4.6.7"
+   },
+   "devDependencies": {
+      "@biomejs/biome": "2.6.8",
+      "@types/node": "^26.6.6",
+      "tsup": "^9.0.0",
+      "typescript": "^5"
+   }
+}

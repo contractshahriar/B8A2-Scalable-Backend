@@ -1,0 +1,40 @@
+{
+   "$schema": "https://json.schemastore.org/tsconfig",
+   "compilerOptions": {
+      // Environment setup
+      "lib": ["ESNext"],
+      "target": "esnext",
+      "module": "esnext",
+      "moduleResolution": "bundler",
+      "types": ["node"],
+      "moduleDetection": "force",
+
+      // Build output for Node.js
+      "rootDir": "./src",
+      "outDir": "./dist",
+      "noEmit": true,
+      "paths": {
+         "@/*": ["./src/*"]
+      },
+
+      // JavaScript compatibility
+      "allowJs": true,
+      "esModuleInterop": true,
+      "forceConsistentCasingInFileNames": true,
+      "verbatimModuleSyntax": true,
+
+      // Best practices
+      "strict": true,
+      "skipLibCheck": true,
+      "noFallthroughCasesInSwitch": true,
+      "noUncheckedIndexedAccess": true,
+      "noImplicitOverride": true,
+      // Some stricter flags
+      "noUnusedLocals": true,
+      "noUnusedParameters": true,
+      "noPropertyAccessFromIndexSignature": false
+   },
+
+   "include": ["src/**/*.ts"],
+   "exclude": ["node_modules", "dist", "coverage"]
+}
