@@ -12,6 +12,8 @@ const config = {
    port: env.PORT,
    node_env: env.NODE_ENV,
    allowed_origins: env.CLIENT_URL,
+
+   connection_string: env.DATABASE_URL,
 };
 
 export default config;
