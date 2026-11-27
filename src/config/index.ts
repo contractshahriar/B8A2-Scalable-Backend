@@ -14,6 +14,8 @@ const config = {
    allowed_origins: env.CLIENT_URL,
 
    connection_string: env.DATABASE_URL,
+
+   salt_rounds: 12,
 };
 
 export default config;

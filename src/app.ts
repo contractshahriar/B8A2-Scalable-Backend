@@ -2,6 +2,7 @@ import express, { type Application, type Request, type Response } from "express"
 import { corsMiddleware } from "@/config/cors";
 import { errorHandler } from "@/middlewares/error.middleware";
 import { notFoundRouteHandler } from "@/middlewares/not-found.middleware";
+import { authRoutes } from "@/modules/auth/auth.route";
 
 const app: Application = express();
 
@@ -15,6 +16,9 @@ app.use(express.urlencoded({ extended: true }));
 app.get("/", (_: Request, res: Response) => {
    res.json({ message: "Server is running!" });
 });
+
+// API Routes
+app.use("/api/v1/auth", authRoutes);
 
 // Handle unknown routes (404)
 app.use(notFoundRouteHandler);
