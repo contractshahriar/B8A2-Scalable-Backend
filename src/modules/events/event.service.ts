@@ -7,6 +7,12 @@ const createEvent = async (data: CreateEventInput, organizer: number) => {
    return event;
 };
 
+const getAllEvents = async (search?: string) => {
+   const events = await eventRepository.getAll(search);
+   return events;
+};
+
 export const eventService = {
    createEvent,
+   getAllEvents,
 };

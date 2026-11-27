@@ -15,6 +15,23 @@ const create = async (data: CreateEventInput, organizer: number) => {
    return rows[0] ?? null;
 };
 
+const getAll = async (search?: string) => {
+   const { rows } = await pool.query<Event>(
+      `
+      SELECT * FROM events
+      WHERE (
+         $1::text IS NULL
+         OR title ILIKE $1
+         OR description ILIKE $1
+      )
+      ORDER BY created_at DESC
+      `,
+      [search ? `%${search}%` : null],
+   );
+   return rows;
+};
+
 export const eventRepository = {
    create,
+   getAll,
 };
