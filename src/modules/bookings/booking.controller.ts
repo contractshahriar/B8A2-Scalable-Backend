@@ -17,6 +17,19 @@ const bookEvent: RequestHandler = async (req, res) => {
    });
 };
 
+const getUserBookings: RequestHandler = async (req, res) => {
+   const user = getAuthenticatedUser(req);
+
+   const bookings = await bookingService.getUserBookings(user.id);
+
+   return res.status(StatusCodes.OK).json({
+      success: true,
+      message: "Bookings retrieved successfully",
+      data: bookings,
+   });
+};
+
 export const bookingController = {
    bookEvent,
+   getUserBookings,
 };

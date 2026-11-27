@@ -39,6 +39,12 @@ const bookEvent = async (data: BookingInput, userId: number) => {
    return booking;
 };
 
+const getUserBookings = async (userId: number) => {
+   const bookings = await bookingRepository.getUserBookings(userId);
+   return bookings;
+};
+
 export const bookingService = {
    bookEvent,
+   getUserBookings,
 };

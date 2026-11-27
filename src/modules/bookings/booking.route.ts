@@ -5,6 +5,7 @@ import { bookingController } from "@/modules/bookings/booking.controller";
 const router = Router();
 router.use(authorize("attendee", "organizer"));
 
-router.route("/").post(bookingController.bookEvent);
+router.post("/", bookingController.bookEvent);
+router.get("/", bookingController.getUserBookings);
 
 export const bookingRoutes = router;
