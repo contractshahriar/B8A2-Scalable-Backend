@@ -29,7 +29,13 @@ const createUser = async (data: SignupInput) => {
    return result.rows[0] ?? null;
 };
 
+const getRoleById = async (id: number) => {
+   const result = await pool.query<UserRoleRecord>(`SELECT role FROM users WHERE id = $1`, [id]);
+   return result.rows[0]?.role ?? null;
+};
+
 export const authRepository = {
    findUserByEmail,
    createUser,
+   getRoleById,
 };
