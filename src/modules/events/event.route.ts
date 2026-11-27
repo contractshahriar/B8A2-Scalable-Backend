@@ -4,8 +4,13 @@ import { eventController } from "@/modules/events/event.controller";
 
 const router = Router();
 
-router.post("/", authorize("organizer"), eventController.createEvent);
-router.get("/", eventController.getAllEvents);
-router.get("/:id", eventController.getEventById);
+router
+   .route("/")
+   .post(authorize("organizer"), eventController.createEvent)
+   .get(eventController.getAllEvents);
+
+router
+   .route("/:id")
+   .get(eventController.getEventById)
 
 export const eventRoutes = router;

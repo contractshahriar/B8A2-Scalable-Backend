@@ -51,8 +51,23 @@ const getById = async (id: number) => {
    return rows[0] ?? null;
 };
 
+const updateAvailableSeats = async (id: number, n_seats: number) => {
+   const { rowCount } = await pool.query(
+      `
+      UPDATE events
+      SET available_seats = $1,
+          updated_at = NOW()
+      WHERE id = $2
+      `,
+      [n_seats, id],
+   );
+
+   return (rowCount ?? 0) > 0;
+};
+
 export const eventRepository = {
    create,
    getAll,
    getById,
+   updateAvailableSeats,
 };

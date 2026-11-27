@@ -3,6 +3,7 @@ import { corsMiddleware } from "@/config/cors";
 import { errorHandler } from "@/middlewares/error.middleware";
 import { notFoundRouteHandler } from "@/middlewares/not-found.middleware";
 import { authRoutes } from "@/modules/auth/auth.route";
+import { bookingRoutes } from "@/modules/bookings/booking.route";
 import { eventRoutes } from "@/modules/events/event.route";
 
 const app: Application = express();
@@ -21,6 +22,7 @@ app.get("/", (_: Request, res: Response) => {
 // API Routes
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/events", eventRoutes);
+app.use("/api/v1/bookings", bookingRoutes);
 
 // Handle unknown routes (404)
 app.use(notFoundRouteHandler);

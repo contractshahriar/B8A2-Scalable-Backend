@@ -50,6 +50,22 @@ export const initializeDatabase = async () => {
          CONSTRAINT valid_available_seats
             CHECK (available_seats >= 0 AND available_seats <= total_seats)
       );
+
+      CREATE TABLE IF NOT EXISTS bookings (
+         id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+
+         event_id INT NOT NULL REFERENCES events(id) ON DELETE RESTRICT,
+         attendee_id INT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+
+         tickets_booked INT NOT NULL CHECK (tickets_booked > 0),
+         total_price NUMERIC(10, 2) NOT NULL CHECK (total_price >= 0),
+
+         status VARCHAR(20) NOT NULL DEFAULT 'confirmed'
+            CHECK (status IN ('confirmed', 'cancelled')),
+
+         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
    `);
 
    console.log("Database tables initialized successfully!");

@@ -3,11 +3,12 @@ import { StatusCodes } from "http-status-codes";
 import { eventService } from "@/modules/events/event.service";
 import { createEventSchema } from "@/modules/events/event.validation";
 import { getAuthenticatedUser } from "@/utils/auth";
+import { idSchema, searchSchema } from "@/utils/validation";
 
 const createEvent: RequestHandler = async (req, res) => {
    const user = getAuthenticatedUser(req);
-
    const payload = createEventSchema.parse(req.body);
+
    const result = await eventService.createEvent(payload, user.id);
 
    return res.status(StatusCodes.CREATED).json({
@@ -18,7 +19,7 @@ const createEvent: RequestHandler = async (req, res) => {
 };
 
 const getAllEvents: RequestHandler = async (req, res) => {
-   const search = req.query.search as string | undefined;
+   const search = searchSchema.parse(req.query.search);
 
    const events = await eventService.getAllEvents(search);
 
@@ -30,9 +31,9 @@ const getAllEvents: RequestHandler = async (req, res) => {
 };
 
 const getEventById: RequestHandler = async (req, res) => {
-   const { id } = req.params;
+   const id = idSchema("Event").parse(req.params.id);
 
-   const event = await eventService.getEventById(Number(id));
+   const event = await eventService.getEventById(id);
 
    return res.status(StatusCodes.OK).json({
       success: true,
