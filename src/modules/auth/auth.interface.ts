@@ -8,7 +8,7 @@ export interface AuthUser {
    id: number;
    name: string;
    email: string;
-   role: "attendee" | "organizer";
+   role: UserRole;
    created_at: string;
    updated_at: string;
 }

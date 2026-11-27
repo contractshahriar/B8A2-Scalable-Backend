@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler } from "express";
 import { StatusCodes } from "http-status-codes";
+import { ZodError } from "zod";
 import AppError from "@/utils/error/app-error";
 
 export const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
@@ -12,6 +13,27 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
          success: false,
          message: error.message,
          ...(error.errors?.length && { errors: error.errors }),
+      });
+   }
+
+   // Handle malformed JSON
+   if (error instanceof SyntaxError && "body" in error) {
+      return res.status(StatusCodes.BAD_REQUEST).json({
+         success: false,
+         statusCode: StatusCodes.BAD_REQUEST,
+         message: "Invalid JSON payload",
+      });
+   }
+
+   // Handle Zod validation errors
+   if (error instanceof ZodError) {
+      return res.status(StatusCodes.BAD_REQUEST).json({
+         success: false,
+         message: "Validation Error",
+         errors: error.issues.map(({ path, message }) => ({
+            field: path.join("."),
+            message,
+         })),
       });
    }
 
