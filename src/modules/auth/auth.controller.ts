@@ -12,6 +12,17 @@ const signup: RequestHandler = async (req, res) => {
    });
 };
 
+const login: RequestHandler = async (req, res) => {
+   const result = await authService.loginUser(req.body);
+
+   return res.status(StatusCodes.OK).json({
+      success: true,
+      message: "Login successful",
+      data: result,
+   });
+};
+
 export const authController = {
    signup,
+   login,
 };

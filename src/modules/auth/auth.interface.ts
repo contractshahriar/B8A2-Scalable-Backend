@@ -1,7 +1,8 @@
 import type { z } from "zod";
-import type { signupSchema } from "@/modules/auth/auth.validation";
+import type { loginSchema, signupSchema } from "@/modules/auth/auth.validation";
 
 export type SignupInput = z.infer<typeof signupSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;
 
 export interface AuthUser {
    id: number;

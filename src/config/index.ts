@@ -16,6 +16,8 @@ const config = {
    connection_string: env.DATABASE_URL,
 
    salt_rounds: 12,
+   jwt_secret: env.JWT_SECRET,
+   jwt_expires_in: env.JWT_EXPIRES_IN,
 };
 
 export default config;
