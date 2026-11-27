@@ -29,7 +29,20 @@ const getAllEvents: RequestHandler = async (req, res) => {
    });
 };
 
+const getEventById: RequestHandler = async (req, res) => {
+   const { id } = req.params;
+
+   const event = await eventService.getEventById(Number(id));
+
+   return res.status(StatusCodes.OK).json({
+      success: true,
+      message: "Event retrieved successfully",
+      data: event,
+   });
+};
+
 export const eventController = {
    createEvent,
    getAllEvents,
+   getEventById,
 };

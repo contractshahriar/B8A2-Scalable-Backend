@@ -16,3 +16,11 @@ export interface Event {
    created_at: string;
    updated_at: string;
 }
+
+export interface EventWithOrganizer extends Event {
+   organizer: {
+      id: number;
+      name: string;
+      email: string;
+   };
+}

@@ -1,5 +1,5 @@
 import { pool } from "@/db";
-import type { CreateEventInput } from "@/modules/events/event.interface";
+import type { CreateEventInput, EventWithOrganizer } from "@/modules/events/event.interface";
 
 const create = async (data: CreateEventInput, organizer: number) => {
    const { title, description, category, date, location, total_seats, price } = data;
@@ -31,7 +31,28 @@ const getAll = async (search?: string) => {
    return rows;
 };
 
+const getById = async (id: number) => {
+   const { rows } = await pool.query<EventWithOrganizer>(
+      `
+      SELECT e.*,
+         JSON_BUILD_OBJECT(
+            'id', u.id,
+            'name', u.name,
+            'email', u.email
+         ) AS organizer
+      FROM events e
+      INNER JOIN users u
+         ON e.organizer_id = u.id
+      WHERE e.id = $1
+      `,
+      [id],
+   );
+
+   return rows[0] ?? null;
+};
+
 export const eventRepository = {
    create,
    getAll,
+   getById,
 };
