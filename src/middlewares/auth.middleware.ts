@@ -25,7 +25,13 @@ export const authorize = (...roles: UserRole[]): RequestHandler => {
       }
 
       // Decode token and validate payload
-      const decoded = jwt.verify(token, config.jwt_secret);
+      let decoded: string | JwtBasePayload;
+      try {
+         decoded = jwt.verify(token, config.jwt_secret);
+      } catch {
+         throw new AppError("Invalid or expired access token", StatusCodes.UNAUTHORIZED);
+      }
+
       if (
          typeof decoded === "string" ||
          typeof decoded.id !== "number" ||
