@@ -1,0 +1,13 @@
+node_modules
+.vercel
+.git
+coverage
+tests
+docs
+.env
+.env.*
+!.env.example
+bun.lock
+*.log
+.idea
+.DS_Store
