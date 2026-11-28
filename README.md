@@ -1,52 +1,51 @@
 # EventHive API
 
-A scalable, modular backend for community events, ticket reservations, and role-based event organization.
+EventHive is a REST API for events and seat reservations. It has two roles: `attendee` and `organizer`. Attendees can browse events, reserve seats, view their reservations, and cancel reservations. Organizers can create and manage their own events. Organizers cannot reserve seats for their own events.
 
-> **Before submitting:** replace the placeholder deployment URL, GitHub URL, and interview-video URL below with your real links.
+- Live API: [https://the-eventhive.vercel.app](https://the-eventhive.vercel.app)
+- API base: `https://the-eventhive.vercel.app/api/v1`
+- Source: [GitHub](https://github.com/contractshahriar/B8A2-Scalable-Backend)
 
-## Overview
+## Tech Stack
 
-EventHive is an Express 5 + TypeScript + PostgreSQL REST API. Attendees can browse events, reserve seats, view their booking history, and cancel bookings. Organizers can create, update, and delete their own events, and cannot book tickets for events they organize.
+- node v24 LTS (compatible with 22+): runtime for the API
+- typescript v5.9: type safety with `strict: true`
+- express v5.3: routing and HTTP request handling
+- pg v8.23: native PostgreSQL access through a `Pool` (no ORM)
+- bcrypt v6: password hashing with 12 salt rounds
+- jsonwebtoken v9: JWT-based authentication
+- zod v4.6: request validation
+- http-status-codes v2.3: readable HTTP status constants
+- @biomejs/biome v2.6: linting and formatting
+- tsup v9: production bundling
 
-The codebase uses a feature-based layered architecture:
+## Features
+
+- JWT authentication with `Bearer <token>` or raw `<token>` header support
+- Role-based access control for `attendee` and `organizer`
+- Case-insensitive partial search on title or description
+- Automatic seat updates on reservation and cancellation
+- Transactional reservation and cancellation with row locks
+- Seat recalculation when an organizer changes `total_seats`
+- Price history preservation: a price change does not alter prior reservations
+- Deletion block for events with confirmed reservations
+
+## Architecture
+
+Requests pass through route, controller, service, and repository layers. Repositories are the only place with SQL. Every query passes values as parameters. Seat changes run in transactions with row locks. There is no ORM.
 
 ```text
 route -> controller -> service -> repository -> PostgreSQL
 ```
 
-Only repository files execute SQL. Every query is parameterized with the native `pg` driver. There is no ORM.
-
-## Tech Stack
-
-- Node.js 22/24 (LTS)
-- TypeScript with `strict: true`
-- Express 5
-- PostgreSQL with the native `pg` `Pool`
-- bcrypt for password hashing (12 salt rounds)
-- jsonwebtoken for JWT authentication
-- Zod for request validation
-- Centralized error handling with a custom `AppError`
-
-## Features
-
-- JWT authentication with `Bearer <token>` and raw `<token>` header support
-- Role-based access control for `attendee` and `organizer`
-- Event search with case-insensitive partial matching on title or description
-- Automatic seat inventory updates on booking and cancellation
-- Transactional booking and cancellation with row locking
-- Seat recalculation when an organizer changes `total_seats`
-- Price history preservation: changing an event price does not alter existing bookings
-- Deletion protection for events with confirmed bookings
-- Database-level `CHECK`, `UNIQUE`, `NOT NULL`, and foreign-key constraints
-
 ## Project Structure
 
 ```text
 .
-├── schema.sql
 ├── .env.example
 ├── package.json
 ├── tsconfig.json
+├── vercel.json
 └── src/
     ├── app.ts
     ├── server.ts
@@ -55,13 +54,13 @@ Only repository files execute SQL. Every query is parameterized with the native 
     ├── middlewares/
     ├── modules/
     │   ├── auth/
-    │   ├── events/
-    │   └── bookings/
+    │   ├── bookings/
+    │   └── events/
     ├── types/
     └── utils/
 ```
 
-Each module contains its own route, controller, service, repository, validation, and interface files.
+Each module has its own route, controller, service, repository, validation, and interface files.
 
 ## Setup
 
@@ -73,29 +72,21 @@ bun install
 
 ### 2. Configure environment variables
 
-Copy `.env.example` to `.env` and fill in the values:
-
 ```bash
 cp .env.example .env
 ```
 
-| Variable         | Required | Description                             |
-| :--------------- | :------- | :-------------------------------------- |
-| `PORT`           | Yes      | HTTP port for the API                   |
-| `CLIENT_URL`     | No       | Comma-separated allowed CORS origins    |
-| `DATABASE_URL`   | Yes      | PostgreSQL connection string            |
-| `JWT_SECRET`     | Yes      | Random secret of at least 32 characters |
-| `JWT_EXPIRES_IN` | No       | Token lifetime, for example `7d`        |
+| Variable         | Required | Description                               |
+| :--------------- | :------- | :---------------------------------------- |
+| `PORT`           | Yes      | HTTP port for the API, for example `3000` |
+| `CLIENT_URL`     | No       | Comma-separated allowed CORS origins      |
+| `DATABASE_URL`   | Yes      | PostgreSQL connection URL                 |
+| `JWT_SECRET`     | Yes      | Random secret of at least 32 characters   |
+| `JWT_EXPIRES_IN` | No       | Token lifetime, for example `7d`          |
 
 ### 3. Create the database tables
 
-Run `schema.sql` against your PostgreSQL database:
-
-```bash
-psql "$DATABASE_URL" -f schema.sql
-```
-
-The API also creates the tables on startup with `CREATE TABLE IF NOT EXISTS`.
+On local startup, the server creates the tables with `CREATE TABLE IF NOT EXISTS`.
 
 ### 4. Start the server
 
@@ -103,32 +94,22 @@ The API also creates the tables on startup with `CREATE TABLE IF NOT EXISTS`.
 bun run dev
 ```
 
-The API listens on `http://localhost:3000` by default.
+The API listens on `PORT` from `.env`. The example file uses port `3000`.
 
-Production build:
+## API
 
-```bash
-bun run build
-bun run start
-```
+Production base: `https://the-eventhive.vercel.app/api/v1`
 
-## API Documentation
+Local base: `http://localhost:3000/api/v1`
 
-Base URL: `http://localhost:3000/api/v1`
-
-### Authentication header
-
-Every protected endpoint accepts either form:
+Protected routes read the token from `Authorization`. Both forms work:
 
 ```http
-Authorization: Bearer <JWT_TOKEN>
+Authorization: Bearer <token>
+Authorization: <token>
 ```
 
-```http
-Authorization: <JWT_TOKEN>
-```
-
-Missing, malformed, expired, or invalid tokens return `401`. A valid token with the wrong role returns `403`.
+A bad or absent token returns `401`. A valid token with the wrong role returns `403`.
 
 ### Standard responses
 
@@ -147,199 +128,473 @@ Error:
 ```json
 {
    "success": false,
-   "message": "Validation Error",
-   "errors": [{ "field": "tickets_booked", "message": "Must be at least 1" }]
+   "message": "Error Message",
+   "errors": [{ "field": "field-name", "message": "Error description" }]
 }
 ```
 
+Business rule failures return a clear `message`. The `errors` array is optional for those responses.
+
+### Common errors
+
+| Status | Message                           |
+| :----- | :-------------------------------- |
+| `400`  | `Invalid JSON payload`            |
+| `400`  | `Validation Error`                |
+| `401`  | `Authentication required`         |
+| `401`  | `Invalid or expired access token` |
+| `403`  | `Insufficient permissions`        |
+| `404`  | `Route not found`                 |
+| `500`  | `Internal server error`           |
+
 ### Endpoints
 
-| #   | Method   | Endpoint                      | Access        | Description                          |
-| :-- | :------- | :---------------------------- | :------------ | :----------------------------------- |
-| 1   | `POST`   | `/api/v1/auth/signup`         | Public        | Register an attendee or organizer    |
-| 2   | `POST`   | `/api/v1/auth/login`          | Public        | Log in and receive a JWT             |
-| 3   | `POST`   | `/api/v1/events`              | Organizer     | Create an event                      |
-| 4   | `GET`    | `/api/v1/events`              | Public        | List events; optional `?search=`     |
-| 5   | `GET`    | `/api/v1/events/:id`          | Public        | Get one event with organizer details |
-| 6   | `PATCH`  | `/api/v1/events/:id`          | Event owner   | Update an event                      |
-| 7   | `DELETE` | `/api/v1/events/:id`          | Event owner   | Delete an event                      |
-| 8   | `POST`   | `/api/v1/bookings`            | Authenticated | Book event tickets                   |
-| 9   | `GET`    | `/api/v1/bookings`            | Authenticated | List the caller's bookings           |
-| 10  | `PATCH`  | `/api/v1/bookings/:id/cancel` | Booking owner | Cancel a booking                     |
+| Method   | Path                   | Who               | Purpose                              |
+| :------- | :--------------------- | :---------------- | :----------------------------------- |
+| `POST`   | `/auth/signup`         | Public            | Create an account                    |
+| `POST`   | `/auth/login`          | Public            | Log in and receive a JWT             |
+| `GET`    | `/events`              | Public            | List events, optional `?search=`     |
+| `GET`    | `/events/:id`          | Public            | Get one event with organizer details |
+| `POST`   | `/events`              | Organizer         | Create an event                      |
+| `PATCH`  | `/events/:id`          | Event owner       | Update an event                      |
+| `DELETE` | `/events/:id`          | Event owner       | Delete an event                      |
+| `POST`   | `/bookings`            | Signed in         | Reserve seats for an event           |
+| `GET`    | `/bookings`            | Signed in         | List own reservations                |
+| `PATCH`  | `/bookings/:id/cancel` | Reservation owner | Cancel a reservation                 |
 
-#### 1. Sign up
+### Auth
+
+#### Sign up
+
+Request:
 
 ```http
-POST /api/v1/auth/signup
+POST /auth/signup
 Content-Type: application/json
+```
 
+```json
 {
-  "name": "Sarah Connor",
-  "email": "sarah@eventhive.com",
-  "password": "securePassword123",
-  "role": "organizer"
+   "name": "Sarah Connor",
+   "email": "sarah@eventhive.com",
+   "password": "securePassword123",
+   "role": "organizer"
 }
 ```
 
 `role` is optional and defaults to `attendee`.
 
-#### 2. Log in
+Response `201`:
 
-```http
-POST /api/v1/auth/login
-Content-Type: application/json
-
+```json
 {
-  "email": "sarah@eventhive.com",
-  "password": "securePassword123"
+   "success": true,
+   "message": "User registered successfully",
+   "data": {
+      "id": 1,
+      "name": "Sarah Connor",
+      "email": "sarah@eventhive.com",
+      "role": "organizer",
+      "created_at": "2026-11-15T09:00:00.000Z",
+      "updated_at": "2026-11-15T09:00:00.000Z"
+   }
 }
 ```
 
-#### 3. Create an event
+Errors:
+
+- `400` `Validation Error` with field-level details in the `errors` array
+- `409` `Email already registered`
+
+#### Login
+
+Request:
 
 ```http
-POST /api/v1/events
-Authorization: Bearer <JWT_TOKEN>
+POST /auth/login
 Content-Type: application/json
+```
 
+```json
 {
-  "title": "TypeScript Advanced Architecture",
-  "description": "Deep dive into enterprise TS patterns and modular design.",
-  "category": "tech",
-  "date": "2026-12-10T10:00:00.000Z",
-  "location": "Dhaka Tech Hub",
-  "total_seats": 50,
-  "price": 1500.00
+   "email": "sarah@eventhive.com",
+   "password": "securePassword123"
 }
 ```
 
-The organizer id is taken from the JWT, never from the request body. `available_seats` is initialized to `total_seats`.
+Response `200`:
 
-#### 4. List and search events
-
-```http
-GET /api/v1/events
-GET /api/v1/events?search=TypeScript
-```
-
-Results are ordered by `created_at` descending. An empty result returns `200` with `"data": []`.
-
-#### 5. Get a single event
-
-```http
-GET /api/v1/events/1
-```
-
-The response includes a nested `organizer` object with `id`, `name`, and `email`.
-
-#### 6. Update an event
-
-```http
-PATCH /api/v1/events/1
-Authorization: Bearer <JWT_TOKEN>
-Content-Type: application/json
-
+```json
 {
-  "title": "TypeScript Masterclass",
-  "total_seats": 60
+   "success": true,
+   "message": "Login successful",
+   "data": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+      "user": {
+         "id": 1,
+         "name": "Sarah Connor",
+         "email": "sarah@eventhive.com",
+         "role": "organizer"
+      }
+   }
 }
 ```
 
-Only supplied fields are changed. When `total_seats` changes, `available_seats` becomes `new_total_seats - confirmed_tickets_sold`. The request is rejected with `400` if the new total is below the number of tickets already sold.
+Errors:
 
-#### 7. Delete an event
+- `400` `Validation Error` with field-level details in the `errors` array
+- `401` `Invalid email or password`
+
+### Events
+
+#### Create event
+
+Request:
 
 ```http
-DELETE /api/v1/events/1
-Authorization: Bearer <JWT_TOKEN>
+POST /events
+Authorization: Bearer <token>
+Content-Type: application/json
 ```
 
-An event with confirmed bookings cannot be deleted (`400`). Cancelled bookings are removed with the event through `ON DELETE CASCADE`.
-
-#### 8. Book tickets
-
-```http
-POST /api/v1/bookings
-Authorization: Bearer <JWT_TOKEN>
-Content-Type: application/json
-
+```json
 {
-  "event_id": 1,
-  "tickets_booked": 2
+   "title": "TypeScript Advanced Architecture",
+   "description": "Deep dive into enterprise TS patterns and modular design.",
+   "category": "tech",
+   "date": "2026-12-10T10:00:00.000Z",
+   "location": "Dhaka Tech Hub",
+   "total_seats": 50,
+   "price": 1500.0
 }
 ```
 
-Business rules:
+The organizer id comes from the access-token. `date` uses ISO 8601.
 
-1. The event must exist (`404`).
-2. Organizers cannot book their own events (`403`).
-3. Past events cannot be booked (`400`).
-4. Enough seats must be available (`400`).
-5. `total_price` is calculated as `tickets_booked * event.price`.
-6. `available_seats` is decremented atomically.
+Response `201`:
 
-#### 9. List your bookings
-
-```http
-GET /api/v1/bookings
-Authorization: Bearer <JWT_TOKEN>
+```json
+{
+   "success": true,
+   "message": "Event created successfully",
+   "data": {
+      "id": 1,
+      "title": "TypeScript Advanced Architecture",
+      "description": "Deep dive into enterprise TS patterns and modular design.",
+      "category": "tech",
+      "date": "2026-12-10T10:00:00.000Z",
+      "location": "Dhaka Tech Hub",
+      "total_seats": 50,
+      "available_seats": 50,
+      "price": "1500.00",
+      "organizer_id": 1,
+      "created_at": "2026-11-15T10:30:00.000Z",
+      "updated_at": "2026-11-15T10:30:00.000Z"
+   }
+}
 ```
 
-Only the authenticated user's bookings are returned, newest first, with a nested `event` object containing `id`, `title`, `date`, and `location`.
+Errors:
 
-#### 10. Cancel a booking
+- `400` `Validation Error` with field-level details in the `errors` array
+- `401` `Authentication required` or `Invalid or expired access token`
+- `403` `Insufficient permissions`
+
+#### List and search events
+
+Request:
 
 ```http
-PATCH /api/v1/bookings/1/cancel
-Authorization: Bearer <JWT_TOKEN>
+GET /events?search=react
 ```
 
-Rules:
+The optional `search` value matches title or description without case sensitivity. Results are newest first. No matches return an empty array.
 
-1. The booking must exist (`404`).
-2. The booking must belong to the caller (`403`).
-3. An already cancelled booking returns `409`.
-4. A booking cannot be cancelled after the event has started (`400`).
-5. Successful cancellation restores `tickets_booked` to the event's `available_seats`.
+Response `200`:
 
-### HTTP status codes
+```json
+{
+   "success": true,
+   "message": "Events retrieved successfully",
+   "data": [
+      {
+         "id": 1,
+         "title": "TypeScript Advanced Architecture",
+         "description": "Deep dive into enterprise TS patterns and modular design.",
+         "category": "tech",
+         "date": "2026-12-10T10:00:00.000Z",
+         "location": "Dhaka Tech Hub",
+         "total_seats": 50,
+         "available_seats": 50,
+         "price": "1500.00",
+         "organizer_id": 1,
+         "created_at": "2026-11-15T10:30:00.000Z",
+         "updated_at": "2026-11-15T10:30:00.000Z"
+      }
+   ]
+}
+```
 
-| Status | Meaning                                                                                      |
-| :----- | :------------------------------------------------------------------------------------------- |
-| `200`  | Successful `GET`, `PATCH`, or `DELETE`                                                       |
-| `201`  | Successful resource creation                                                                 |
-| `400`  | Validation failure, insufficient seats, past event, invalid seat update, or blocked deletion |
-| `401`  | Missing, malformed, expired, or invalid JWT                                                  |
-| `403`  | Wrong role, organizer booking their own event, or resource owned by another user             |
-| `404`  | Event, booking, or route not found                                                           |
-| `409`  | Duplicate email or conflicting state such as an already cancelled booking                    |
-| `500`  | Unexpected server or database failure                                                        |
+#### Get an event details
 
-## Live Deployment
+Request:
 
-> Replace this placeholder with your real deployment URL before submitting.
+```http
+GET /events/1
+```
 
-- API: [https://eventhive-api.onrender.com](https://eventhive-api.onrender.com)
-- GitHub: [https://github.com/yourusername/eventhive-api](https://github.com/yourusername/eventhive-api)
+Response `200`:
 
-## Interview Video
+```json
+{
+   "success": true,
+   "message": "Event retrieved successfully",
+   "data": {
+      "id": 1,
+      "title": "TypeScript Advanced Architecture",
+      "description": "Deep dive into enterprise TS patterns and modular design.",
+      "category": "tech",
+      "date": "2026-12-10T10:00:00.000Z",
+      "location": "Dhaka Tech Hub",
+      "total_seats": 50,
+      "available_seats": 50,
+      "price": "1500.00",
+      "organizer_id": 1,
+      "organizer": {
+         "id": 1,
+         "name": "Sarah Connor",
+         "email": "sarah@eventhive.com"
+      },
+      "created_at": "2026-11-15T10:30:00.000Z",
+      "updated_at": "2026-11-15T10:30:00.000Z"
+   }
+}
+```
 
-> Replace this placeholder with your public Google Drive or YouTube Unlisted link before submitting.
+Errors:
 
-- Video: [https://youtu.be/REPLACE_WITH_VIDEO_ID](https://youtu.be/REPLACE_WITH_VIDEO_ID)
+- `400` `Validation Error` with field-level details in the `errors` array
+- `404` `Event not found`
 
-The video answers two of the five technical interview questions and is between 2 and 4 minutes per answer.
+#### Update event
 
-## Submission Checklist
+Request:
 
-- [ ] Public GitHub repository
-- [ ] Live API deployment on Render, Railway, or Vercel
-- [ ] PostgreSQL database hosted on Neon, Supabase, or Aiven
-- [ ] `schema.sql` included
-- [ ] `.env.example` included
-- [ ] Public interview video link
-- [ ] At least 10 meaningful commits
+```http
+PATCH /events/1
+Authorization: Bearer <token>
+Content-Type: application/json
+```
 
-## Academic Integrity
+```json
+{
+   "title": "TypeScript Masterclass",
+   "total_seats": 60
+}
+```
+Updatable fields: `title`, `description`, `category`, `date`, `location`, `total_seats`, and `price`. At least one field is required. Only supplied fields change.
 
-This project is original work. Do not submit copied code or read interview answers verbatim from a script.
+- A new `total_seats` value recalculates `available_seats` from confirmed seats.
+- A new price applies to future reservations only.
+
+Response `200`:
+
+```json
+{
+   "success": true,
+   "message": "Event updated successfully",
+   "data": {
+      "id": 1,
+      "title": "TypeScript Masterclass",
+      "description": "Deep dive into enterprise TS patterns and modular design.",
+      "category": "tech",
+      "date": "2026-12-10T10:00:00.000Z",
+      "location": "Dhaka Tech Hub",
+      "total_seats": 60,
+      "available_seats": 60,
+      "price": "1500.00",
+      "organizer_id": 1,
+      "created_at": "2026-11-15T10:30:00.000Z",
+      "updated_at": "2026-11-15T11:00:00.000Z"
+   }
+}
+```
+
+Errors:
+
+- `400` `Validation Error` with field-level details in the `errors` array
+- `400` `Total seats cannot be less than confirmed tickets sold`
+- `401` `Authentication required` or `Invalid or expired access token`
+- `403` `Insufficient permissions` or `Unauthorized: not the organizer`
+- `404` `Event not found`
+
+#### Delete event
+
+Request:
+
+```http
+DELETE /events/2
+Authorization: Bearer <token>
+```
+
+- An event with confirmed reservations cannot be deleted.
+- Cancelled reservations are removed with the event.
+
+Response `200`:
+
+```json
+{
+   "success": true,
+   "message": "Event deleted successfully",
+   "data": null
+}
+```
+
+Errors:
+
+- `400` `Cannot delete an event with confirmed bookings`
+- `401` `Authentication required` or `Invalid or expired access token`
+- `403` `Insufficient permissions` or `Unauthorized action`
+- `404` `Event not found`
+
+### Reservations
+
+#### Reserve seats
+
+Request:
+
+```http
+POST /bookings
+Authorization: Bearer <token>
+Content-Type: application/json
+```
+
+```json
+{
+   "event_id": 1,
+   "tickets_booked": 2
+}
+```
+
+- An organizer cannot reserve seats for their own event (`403`).
+- A past event cannot be reserved (`400`).
+- Enough seats must be available (`400`).
+
+Response `201`:
+
+```json
+{
+   "success": true,
+   "message": "Tickets booked successfully",
+   "data": {
+      "id": 1,
+      "event_id": 1,
+      "attendee_id": 2,
+      "tickets_booked": 2,
+      "total_price": "3000.00",
+      "status": "confirmed",
+      "created_at": "2026-11-15T11:15:00.000Z",
+      "updated_at": "2026-11-15T11:15:00.000Z"
+   }
+}
+```
+
+Errors:
+
+- `400` `Validation Error` with field-level details in the `errors` array
+- `400` `The event date has already passed`
+- `400` `Not enough seats are available`
+- `401` `Authentication required` or `Invalid or expired access token`
+- `403` `Cannot book own event`
+- `404` `Event not found`
+
+#### List reservations
+
+Request:
+
+```http
+GET /bookings
+Authorization: Bearer <token>
+```
+
+Returns only the authenticated user's reservations, newest first.
+
+Response `200`:
+
+```json
+{
+   "success": true,
+   "message": "Bookings retrieved successfully",
+   "data": [
+      {
+         "id": 1,
+         "event": {
+            "id": 1,
+            "title": "TypeScript Masterclass",
+            "date": "2026-12-10T10:00:00.000Z",
+            "location": "Dhaka Tech Hub"
+         },
+         "tickets_booked": 2,
+         "total_price": "3000.00",
+         "status": "confirmed",
+         "created_at": "2026-11-15T11:15:00.000Z"
+      }
+   ]
+}
+```
+
+Errors:
+
+- `401` `Authentication required` or `Invalid or expired access token`
+
+#### Cancel reservation
+
+Request:
+
+```http
+PATCH /bookings/1/cancel
+Authorization: Bearer <token>
+```
+
+- A reservation cannot be cancelled after the event starts (`400`).
+- A successful cancellation sets releases booked tickets to the event.
+
+Response `200`:
+
+```json
+{
+   "success": true,
+   "message": "Booking cancelled successfully",
+   "data": {
+      "id": 1,
+      "event_id": 1,
+      "attendee_id": 2,
+      "tickets_booked": 2,
+      "total_price": "3000.00",
+      "status": "cancelled",
+      "created_at": "2026-11-15T11:15:00.000Z",
+      "updated_at": "2026-11-15T12:00:00.000Z"
+   }
+}
+```
+
+Errors:
+
+- `400` `Validation Error` with field-level details in the `errors` array
+- `400` `The event date has already passed`
+- `401` `Authentication required` or `Invalid or expired access token`
+- `403` `Unauthorized action`
+- `404` `Booking not found` or `Event not found`
+- `409` `Booking has already been cancelled`
+
+## Scripts
+
+| Command             | Purpose                     |
+| :------------------ | :-------------------------- |
+| `bun run dev`       | Start the API in watch mode |
+| `bun run build`     | Bundle for production       |
+| `bun run start`     | Run the built server        |
+| `bun run typecheck` | Run TypeScript checks       |
+| `bun run check`     | Run Biome checks            |
+| `bun run check:fix` | Apply Biome fixes           |
+| `bun run deploy`    | Build and deploy to Vercel  |
