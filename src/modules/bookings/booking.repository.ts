@@ -72,10 +72,23 @@ const cancel = async (id: number, db: Queryable = pool) => {
    return rows[0] ?? null;
 };
 
+const countConfirmedTickets = async (eventId: number, db: Queryable) => {
+   const { rows } = await db.query(
+      `SELECT COALESCE(SUM(tickets_booked), 0) AS total
+       FROM bookings
+       WHERE event_id = $1
+         AND status = 'confirmed'`,
+      [eventId],
+   );
+
+   return Number(rows[0].total);
+};
+
 export const bookingRepository = {
    create,
    findById,
    lockById,
-   getUserBookings,
    cancel,
+   getUserBookings,
+   countConfirmedTickets,
 };

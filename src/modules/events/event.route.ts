@@ -12,5 +12,6 @@ router
 router
    .route("/:id")
    .get(eventController.getEventById)
+   .patch(authorize("organizer"), eventController.updateEvent);
 
 export const eventRoutes = router;

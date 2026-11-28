@@ -1,7 +1,7 @@
 import type { RequestHandler } from "express";
 import { StatusCodes } from "http-status-codes";
 import { eventService } from "@/modules/events/event.service";
-import { createEventSchema } from "@/modules/events/event.validation";
+import { createEventSchema, updateEventSchema } from "@/modules/events/event.validation";
 import { getAuthenticatedUser } from "@/utils/auth";
 import { idSchema, searchSchema } from "@/utils/validation";
 
@@ -42,8 +42,23 @@ const getEventById: RequestHandler = async (req, res) => {
    });
 };
 
+const updateEvent: RequestHandler = async (req, res) => {
+   const id = idSchema("Event").parse(req.params.id);
+   const user = getAuthenticatedUser(req);
+   const payload = updateEventSchema.parse(req.body);
+
+   const event = await eventService.updateEvent(payload, Number(id), user.id);
+
+   return res.status(StatusCodes.OK).json({
+      success: true,
+      message: "Event updated successfully",
+      data: event,
+   });
+};
+
 export const eventController = {
    createEvent,
    getAllEvents,
    getEventById,
+   updateEvent,
 };

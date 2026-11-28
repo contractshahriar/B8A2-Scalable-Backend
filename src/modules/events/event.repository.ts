@@ -2,6 +2,7 @@ import { pool, type Queryable } from "@/db";
 import type {
    CreateEventInput,
    Event,
+   EventUpdateData,
    EventWithOrganizer,
 } from "@/modules/events/event.interface";
 
@@ -65,6 +66,22 @@ const lockById = async (id: number, db: Queryable = pool) => {
    return rows[0] ?? null;
 };
 
+const update = async (id: number, data: EventUpdateData, db: Queryable = pool) => {
+   const fields = Object.keys(data) as (keyof EventUpdateData)[];
+   const values = fields.map((field) => data[field]);
+   const setClause = fields.map((field, index) => `${field} = $${index + 1}`).join(", ");
+
+   const { rows } = await db.query<Event>(
+      `UPDATE events
+       SET ${setClause}, updated_at = NOW()
+       WHERE id = $${fields.length + 1}
+       RETURNING *`,
+      [...values, id],
+   );
+
+   return rows[0] ?? null;
+};
+
 const reserveSeats = async (id: number, count: number, db: Queryable = pool) => {
    const { rows } = await db.query<Event>(
       `
@@ -100,6 +117,7 @@ export const eventRepository = {
    getAll,
    getById,
    lockById,
+   update,
    reserveSeats,
    releaseSeats,
 };

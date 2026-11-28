@@ -1,7 +1,13 @@
 import type { z } from "zod";
-import type { createEventSchema } from "@/modules/events/event.validation";
+import type { createEventSchema, updateEventSchema } from "@/modules/events/event.validation";
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
+
+export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+
+export type EventUpdateData = UpdateEventInput & {
+   available_seats?: number;
+};
 
 export interface Event {
    id: number;
