@@ -7,5 +7,6 @@ router.use(authorize("attendee", "organizer"));
 
 router.post("/", bookingController.bookEvent);
 router.get("/", bookingController.getUserBookings);
+router.patch("/:id/cancel", bookingController.cancelBooking);
 
 export const bookingRoutes = router;

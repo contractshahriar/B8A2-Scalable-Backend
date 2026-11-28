@@ -3,6 +3,7 @@ import { StatusCodes } from "http-status-codes";
 import { bookingService } from "@/modules/bookings/booking.service";
 import { bookingSchema } from "@/modules/bookings/booking.validation";
 import { getAuthenticatedUser } from "@/utils/auth";
+import { idSchema } from "@/utils/validation";
 
 const bookEvent: RequestHandler = async (req, res) => {
    const user = getAuthenticatedUser(req);
@@ -29,7 +30,21 @@ const getUserBookings: RequestHandler = async (req, res) => {
    });
 };
 
+const cancelBooking: RequestHandler = async (req, res) => {
+   const id = idSchema("Booking").parse(req.params.id);
+   const user = getAuthenticatedUser(req);
+
+   const booking = await bookingService.cancelBooking(id, user.id);
+
+   return res.status(StatusCodes.OK).json({
+      success: true,
+      message: "Booking cancelled successfully",
+      data: booking,
+   });
+};
+
 export const bookingController = {
    bookEvent,
    getUserBookings,
+   cancelBooking,
 };

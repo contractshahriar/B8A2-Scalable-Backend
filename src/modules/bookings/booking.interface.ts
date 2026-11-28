@@ -16,7 +16,18 @@ export interface Booking {
    attendee_id: number;
    tickets_booked: number;
    total_price: number;
-   status: string;
+   status: BookingStatus;
    created_at: string;
    updated_at: string;
+}
+
+interface BookedEvent {
+   id: number;
+   title: string;
+   date: string;
+   location: string;
+}
+
+export interface UserBooking extends Omit<Booking, "event_id" | "attendee_id" | "updated_at"> {
+   event: BookedEvent;
 }

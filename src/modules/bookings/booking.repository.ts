@@ -1,5 +1,5 @@
 import { pool } from "@/db";
-import type { Booking, BookingPayload } from "@/modules/bookings/booking.interface";
+import type { Booking, BookingPayload, UserBooking } from "@/modules/bookings/booking.interface";
 
 const create = async (data: BookingPayload) => {
    const { event_id, tickets_booked, attendee_id, total_price } = data;
@@ -16,8 +16,13 @@ const create = async (data: BookingPayload) => {
    return rows[0] ?? null;
 };
 
+const findById = async (id: number) => {
+   const { rows } = await pool.query<Booking>(`SELECT * FROM bookings WHERE id = $1`, [id]);
+   return rows[0] ?? null;
+};
+
 const getUserBookings = async (userId: number) => {
-   const { rows } = await pool.query<Booking>(
+   const { rows } = await pool.query<UserBooking>(
       `
       SELECT
          b.id,
@@ -43,7 +48,23 @@ const getUserBookings = async (userId: number) => {
    return rows;
 };
 
+const cancel = async (id: number) => {
+   const { rows } = await pool.query<Booking>(
+      `
+      UPDATE bookings
+      SET status = $1, updated_at = NOW()
+      WHERE id = $2 AND status = 'confirmed'
+      RETURNING *
+      `,
+      ["cancelled", id],
+   );
+
+   return rows[0] ?? null;
+};
+
 export const bookingRepository = {
    create,
+   findById,
    getUserBookings,
+   cancel,
 };

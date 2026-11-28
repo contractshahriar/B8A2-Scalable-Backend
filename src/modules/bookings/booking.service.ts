@@ -44,7 +44,40 @@ const getUserBookings = async (userId: number) => {
    return bookings;
 };
 
+const cancelBooking = async (bookingId: number, userId: number) => {
+   // Check if the booking exists
+   const booking = await bookingRepository.findById(bookingId);
+   if (!booking) throw new AppError("Booking not found", StatusCodes.NOT_FOUND);
+
+   // Check if the user has booked this
+   if (booking.attendee_id !== userId)
+      throw new AppError("Unauthorized action", StatusCodes.FORBIDDEN);
+
+   // Check if the booking has already been cancelled
+   if (booking.status === "cancelled")
+      throw new AppError("Booking has already been cancelled", StatusCodes.CONFLICT);
+
+   // Check if the event date has already passed
+   const event = await eventRepository.getById(booking.event_id);
+   if (!event) throw new AppError("Unauthorized action", StatusCodes.FORBIDDEN);
+   if (new Date(event.date) <= new Date())
+      throw new AppError("The event date has already passed", StatusCodes.BAD_REQUEST);
+
+   // Cancel booking
+   const cancelledBooking = await bookingRepository.cancel(bookingId);
+   if (!cancelledBooking) throw new Error("Failed to cancel booking");
+
+   // Update available_seats
+   await eventRepository.updateAvailableSeats(
+      event.id,
+      event.available_seats + booking.tickets_booked,
+   );
+
+   return cancelledBooking;
+};
+
 export const bookingService = {
    bookEvent,
    getUserBookings,
+   cancelBooking,
 };
