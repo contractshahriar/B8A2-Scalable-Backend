@@ -1,5 +1,9 @@
-import { pool } from "@/db";
-import type { CreateEventInput, EventWithOrganizer } from "@/modules/events/event.interface";
+import { pool, type Queryable } from "@/db";
+import type {
+   CreateEventInput,
+   Event,
+   EventWithOrganizer,
+} from "@/modules/events/event.interface";
 
 const create = async (data: CreateEventInput, organizer: number) => {
    const { title, description, category, date, location, total_seats, price } = data;
@@ -31,8 +35,8 @@ const getAll = async (search?: string) => {
    return rows;
 };
 
-const getById = async (id: number) => {
-   const { rows } = await pool.query<EventWithOrganizer>(
+const getById = async (id: number, db: Queryable = pool) => {
+   const { rows } = await db.query<EventWithOrganizer>(
       `
       SELECT e.*,
          JSON_BUILD_OBJECT(
@@ -41,7 +45,7 @@ const getById = async (id: number) => {
             'email', u.email
          ) AS organizer
       FROM events e
-      INNER JOIN users u
+      JOIN users u
          ON e.organizer_id = u.id
       WHERE e.id = $1
       `,
@@ -51,23 +55,51 @@ const getById = async (id: number) => {
    return rows[0] ?? null;
 };
 
-const updateAvailableSeats = async (id: number, n_seats: number) => {
-   const { rowCount } = await pool.query(
+const lockById = async (id: number, db: Queryable = pool) => {
+   const { rows } = await db.query<Event>(
+      `
+      SELECT * FROM events WHERE id = $1 FOR UPDATE
+      `,
+      [id],
+   );
+   return rows[0] ?? null;
+};
+
+const reserveSeats = async (id: number, count: number, db: Queryable = pool) => {
+   const { rows } = await db.query<Event>(
       `
       UPDATE events
-      SET available_seats = $1,
+      SET available_seats = available_seats - $1,
           updated_at = NOW()
-      WHERE id = $2
+      WHERE id = $2 AND available_seats >= $1
+      RETURNING *
       `,
-      [n_seats, id],
+      [count, id],
    );
 
-   return (rowCount ?? 0) > 0;
+   return rows[0] ?? null;
+};
+
+const releaseSeats = async (id: number, count: number, db: Queryable = pool) => {
+   const { rows } = await db.query<Event>(
+      `
+      UPDATE events
+      SET available_seats = available_seats + $1,
+          updated_at = NOW()
+      WHERE id = $2 AND available_seats + $1 <= total_seats
+      RETURNING *
+      `,
+      [count, id],
+   );
+
+   return rows[0] ?? null;
 };
 
 export const eventRepository = {
    create,
    getAll,
    getById,
-   updateAvailableSeats,
+   lockById,
+   reserveSeats,
+   releaseSeats,
 };

@@ -1,10 +1,10 @@
-import { pool } from "@/db";
+import { pool, type Queryable } from "@/db";
 import type { Booking, BookingPayload, UserBooking } from "@/modules/bookings/booking.interface";
 
-const create = async (data: BookingPayload) => {
+const create = async (data: BookingPayload, db: Queryable = pool) => {
    const { event_id, tickets_booked, attendee_id, total_price } = data;
 
-   const { rows } = await pool.query<Booking>(
+   const { rows } = await db.query<Booking>(
       `
       INSERT INTO bookings (event_id, tickets_booked, attendee_id, total_price)
       VALUES ($1, $2, $3, $4)
@@ -16,8 +16,18 @@ const create = async (data: BookingPayload) => {
    return rows[0] ?? null;
 };
 
-const findById = async (id: number) => {
-   const { rows } = await pool.query<Booking>(`SELECT * FROM bookings WHERE id = $1`, [id]);
+const findById = async (id: number, db: Queryable = pool) => {
+   const { rows } = await db.query<Booking>(`SELECT * FROM bookings WHERE id = $1`, [id]);
+   return rows[0] ?? null;
+};
+
+const lockById = async (id: number, db: Queryable = pool) => {
+   const { rows } = await db.query<Booking>(
+      `
+      SELECT * FROM bookings WHERE id = $1 FOR UPDATE
+      `,
+      [id],
+   );
    return rows[0] ?? null;
 };
 
@@ -48,8 +58,8 @@ const getUserBookings = async (userId: number) => {
    return rows;
 };
 
-const cancel = async (id: number) => {
-   const { rows } = await pool.query<Booking>(
+const cancel = async (id: number, db: Queryable = pool) => {
+   const { rows } = await db.query<Booking>(
       `
       UPDATE bookings
       SET status = $1, updated_at = NOW()
@@ -65,6 +75,7 @@ const cancel = async (id: number) => {
 export const bookingRepository = {
    create,
    findById,
+   lockById,
    getUserBookings,
    cancel,
 };
