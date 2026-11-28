@@ -82,6 +82,11 @@ const update = async (id: number, data: EventUpdateData, db: Queryable = pool) =
    return rows[0] ?? null;
 };
 
+const deleteEvent = async (id: number, db: Queryable = pool) => {
+   const { rowCount } = await db.query(`DELETE FROM events WHERE id = $1`, [id]);
+   return (rowCount ?? 0) > 0;
+};
+
 const reserveSeats = async (id: number, count: number, db: Queryable = pool) => {
    const { rows } = await db.query<Event>(
       `
@@ -120,4 +125,5 @@ export const eventRepository = {
    update,
    reserveSeats,
    releaseSeats,
+   delete: deleteEvent,
 };

@@ -72,7 +72,7 @@ const cancel = async (id: number, db: Queryable = pool) => {
    return rows[0] ?? null;
 };
 
-const countConfirmedTickets = async (eventId: number, db: Queryable) => {
+const countConfirmedTickets = async (eventId: number, db: Queryable = pool) => {
    const { rows } = await db.query(
       `SELECT COALESCE(SUM(tickets_booked), 0) AS total
        FROM bookings

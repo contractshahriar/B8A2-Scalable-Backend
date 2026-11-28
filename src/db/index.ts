@@ -74,7 +74,7 @@ export const initializeDatabase = async () => {
       CREATE TABLE IF NOT EXISTS bookings (
          id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
 
-         event_id INT NOT NULL REFERENCES events(id) ON DELETE RESTRICT,
+         event_id INT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
          attendee_id INT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
 
          tickets_booked INT NOT NULL CHECK (tickets_booked > 0),
